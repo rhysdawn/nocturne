@@ -42,3 +42,10 @@ app/src/main/kotlin/io/github/rhysdawn/nocturne/
 
 - [开发规划](doc/开发规划.md)
 - [CLAUDE.md](CLAUDE.md)
+
+## 第三方资源
+
+- **思源宋体**（Source Han Serif SC）子集，仅用于倒计时与完成率的强调字阶。
+  依 SIL Open Font License 1.1 使用，本仓库中的字体已子集化并改名（OFL 要求
+  修改版不得沿用保留字体名「Source」），许可证全文见
+  [licenses/SourceHanSerif-OFL.txt](licenses/SourceHanSerif-OFL.txt)。

@@ -3,6 +3,7 @@ package io.github.rhysdawn.nocturne.feature.today
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -148,14 +150,20 @@ fun TodayScreen(vm: TodayViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                itemsIndexed(state.tasks, key = { _, t -> t.id }) { index, task ->
-                    TaskListItem(
-                        task = task,
-                        index = index,
-                        count = state.tasks.size,
-                        onToggle = { vm.toggle(task) },
-                        onDelete = { vm.delete(task) },
-                    )
+                // 分段列表必须紧贴排列（间隔用 SegmentedGap），
+                // 外层 LazyColumn 的 20dp 间距会把一组卡片拆成独立圆角块。
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        state.tasks.forEachIndexed { index, task ->
+                            TaskListItem(
+                                task = task,
+                                index = index,
+                                count = state.tasks.size,
+                                onToggle = { vm.toggle(task) },
+                                onDelete = { vm.delete(task) },
+                            )
+                        }
+                    }
                 }
             }
             item {
@@ -344,6 +352,18 @@ private fun TaskListItem(
         pressedShape = RoundedCornerShape(10.dp),
         checkedShape = CircleShape,
     )
+    // 默认未选中容器是 surfaceContainer，和卡片同色会整个隐形。
+    // 未选中用描边，选中用主色填充，两种状态都看得见。
+    val toggleColors = ToggleButtonDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+    val toggleBorder = BorderStroke(
+        width = 1.5.dp,
+        color = if (task.done) Color.Transparent else MaterialTheme.colorScheme.outline,
+    )
     val supporting: (@Composable () -> Unit)? = task.subject?.let { subject ->
         { Text(subject, style = MaterialTheme.typography.labelSmall) }
     }
@@ -354,6 +374,8 @@ private fun TaskListItem(
                 checked = task.done,
                 onCheckedChange = { onToggle() },
                 shapes = toggleShapes,
+                colors = toggleColors,
+                border = toggleBorder,
                 modifier = Modifier.size(44.dp),
             ) {
                 if (task.done) {

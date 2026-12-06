@@ -1,15 +1,18 @@
 package io.github.rhysdawn.nocturne.core.ui
 
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -41,12 +44,20 @@ fun NocturneTheme(
     }
     // 动态取色的饱和度通常偏高；整体压低，让界面安静下来。
     val colorScheme = remember(baseScheme) { baseScheme.desaturated() }
-    MaterialTheme(
-        colorScheme = colorScheme,
-        // expressive 动效是全局唯一来源，不在各处手写 tween 时长。
-        motionScheme = MotionScheme.expressive(),
-        content = content,
-    )
+    // 衬线字体只装进强调字阶，构造一次即可复用。
+    val typography = remember { Typography().withSerifDisplay() }
+    CompositionLocalProvider(
+        // 关掉默认涟漪；按压形变仍然保留。
+        LocalIndication provides NoRippleIndication,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            // expressive 动效是全局唯一来源，不在各处手写 tween 时长。
+            motionScheme = MotionScheme.expressive(),
+            content = content,
+        )
+    }
 }
 
 /**
