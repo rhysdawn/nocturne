@@ -25,15 +25,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.toShape
@@ -42,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,14 +73,9 @@ import kotlin.math.sin
 
 private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TodayScreen(
-    vm: TodayViewModel,
-    onOpenStats: () -> Unit,
-    onOpenTemplates: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
+fun TodayScreen(vm: TodayViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     var showOverdueDialog by remember { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
@@ -95,16 +89,7 @@ fun TodayScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("夜灯") },
-                actions = {
-                    TextButton(onClick = onOpenTemplates) { Text("模板") }
-                    TextButton(onClick = onOpenStats) { Text("统计") }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = "设置")
-                    }
-                },
-            )
+            TopAppBar(title = { Text("夜灯") })
         },
     ) { padding ->
         LazyColumn(
@@ -144,7 +129,7 @@ fun TodayScreen(
                 SectionTitle("今日任务")
             }
             if (state.tasks.isEmpty()) {
-                item { EmptyHint("今天还没有任务。加一个，或者去模板页设置每日固定任务。") }
+                item { EmptyHint("今天还没有任务。加一个，或者去「重复」页设置每天要做的事。") }
             }
             items(state.tasks, key = { it.id }) { task ->
                 TaskRow(
@@ -408,17 +393,12 @@ private fun AddTaskRow(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SUBJECTS.forEach { s ->
-                AssistChip(
-                    onClick = { onSubjectChange(if (subject == s) null else s) },
-                    label = { Text(s, maxLines = 1, softWrap = false) },
-                    colors = if (subject == s) {
-                        AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        )
-                    } else {
-                        AssistChipDefaults.assistChipColors()
-                    },
-                )
+                ToggleButton(
+                    checked = subject == s,
+                    onCheckedChange = { checked -> onSubjectChange(if (checked) s else null) },
+                ) {
+                    Text(s, maxLines = 1, softWrap = false)
+                }
             }
         }
     }
