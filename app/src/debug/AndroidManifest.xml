@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  仅 debug 变体：注册一个可被 adb 触发的 receiver，
+  用于验证通知外观与渠道重要性。release 包里不存在。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".notification.DebugNotificationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.rhysdawn.nocturne.debug.NOTIFY" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

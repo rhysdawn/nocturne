@@ -20,6 +20,10 @@ class TaskRepository(
     fun observeDay(day: LocalDate): Flow<List<Task>> =
         taskDao.observeTasksForDay(day).map { list -> list.map { it.toModel() } }
 
+    /** 一次性读取当天任务，供通知等非响应式场景使用。 */
+    suspend fun snapshot(day: LocalDate): List<Task> =
+        taskDao.tasksForDay(day).map { it.toModel() }
+
     fun observeBetween(from: LocalDate, to: LocalDate): Flow<List<Task>> =
         taskDao.observeTasksBetween(from, to).map { list -> list.map { it.toModel() } }
 

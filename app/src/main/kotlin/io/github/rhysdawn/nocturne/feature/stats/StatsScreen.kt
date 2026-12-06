@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhysdawn.nocturne.core.ui.SectionCard
 import io.github.rhysdawn.nocturne.domain.model.CheckIn
+import io.github.rhysdawn.nocturne.ui.dockClearance
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -49,6 +50,7 @@ fun StatsScreen(vm: StatsViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .dockClearance()
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

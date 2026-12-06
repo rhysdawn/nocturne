@@ -1,18 +1,24 @@
 package io.github.rhysdawn.nocturne.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,11 +45,22 @@ sealed interface Route : NavKey {
     @Serializable data object Settings : Route
 }
 
+/** dock 在页面内容之上的总占位高度（含底部安全区）。 */
+private val DockClearance = 84.dp
+
 @Composable
 fun NocturneNavHost(container: AppContainer) {
     val backStack = rememberNavBackStack(Route.Today)
     val factory = container.viewModelFactory
     val current = backStack.lastOrNull()
+
+    val routes = listOf(Route.Today, Route.Stats, Route.Repeating, Route.Settings)
+    val dockItems = listOf(
+        DockItem("今日", Icons.Filled.Today),
+        DockItem("统计", Icons.Filled.BarChart),
+        DockItem("重复", Icons.Filled.Repeat),
+        DockItem("设置", Icons.Filled.Settings),
+    )
 
     fun select(route: Route) {
         if (backStack.lastOrNull() != route) {
@@ -53,58 +70,44 @@ fun NocturneNavHost(container: AppContainer) {
     }
 
     Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = current == Route.Today,
-                    onClick = { select(Route.Today) },
-                    icon = { Icon(Icons.Filled.Today, contentDescription = null) },
-                    label = { Text("今日") },
-                )
-                NavigationBarItem(
-                    selected = current == Route.Stats,
-                    onClick = { select(Route.Stats) },
-                    icon = { Icon(Icons.Filled.BarChart, contentDescription = null) },
-                    label = { Text("统计") },
-                )
-                NavigationBarItem(
-                    selected = current == Route.Repeating,
-                    onClick = { select(Route.Repeating) },
-                    icon = { Icon(Icons.Filled.Repeat, contentDescription = null) },
-                    label = { Text("重复") },
-                )
-                NavigationBarItem(
-                    selected = current == Route.Settings,
-                    onClick = { select(Route.Settings) },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text("设置") },
-                )
-            }
-        },
+        // dock 是浮动的，不占 Scaffold 的 bottomBar；
+        // 但状态栏区域必须由 Scaffold 处理，否则今日页（无 TopAppBar）会顶到状态栏下面。
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
     ) { padding ->
-        NavDisplay(
-            backStack = backStack,
-            modifier = Modifier.padding(padding),
-            onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
-            entryProvider = entryProvider {
-                entry<Route.Today> {
-                    val vm: TodayViewModel = viewModel(factory = factory)
-                    TodayScreen(vm)
-                }
-                entry<Route.Stats> {
-                    val vm: StatsViewModel = viewModel(factory = factory)
-                    StatsScreen(vm)
-                }
-                entry<Route.Repeating> {
-                    val vm: TemplatesViewModel = viewModel(factory = factory)
-                    TemplatesScreen(vm)
-                }
-                entry<Route.Settings> {
-                    val vm: SettingsViewModel = viewModel(factory = factory)
-                    SettingsScreen(vm)
-                }
-            },
-        )
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            NavDisplay(
+                backStack = backStack,
+                modifier = Modifier.fillMaxSize(),
+                onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
+                entryProvider = entryProvider {
+                    entry<Route.Today> {
+                        val vm: TodayViewModel = viewModel(factory = factory)
+                        TodayScreen(vm)
+                    }
+                    entry<Route.Stats> {
+                        val vm: StatsViewModel = viewModel(factory = factory)
+                        StatsScreen(vm)
+                    }
+                    entry<Route.Repeating> {
+                        val vm: TemplatesViewModel = viewModel(factory = factory)
+                        TemplatesScreen(vm)
+                    }
+                    entry<Route.Settings> {
+                        val vm: SettingsViewModel = viewModel(factory = factory)
+                        SettingsScreen(vm)
+                    }
+                },
+            )
+            FloatingDock(
+                items = dockItems,
+                selectedIndex = routes.indexOfFirst { it == current }.coerceAtLeast(0),
+                onSelect = { select(routes[it]) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 12.dp),
+            )
+        }
     }
 }
 

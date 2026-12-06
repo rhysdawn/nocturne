@@ -38,6 +38,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhysdawn.nocturne.core.ui.EmptyHint
 import io.github.rhysdawn.nocturne.domain.model.RepeatType
 import io.github.rhysdawn.nocturne.domain.model.Template
+import io.github.rhysdawn.nocturne.ui.DockHeight
+import io.github.rhysdawn.nocturne.ui.dockClearance
 
 private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
@@ -55,7 +57,11 @@ fun TemplatesScreen(vm: TemplatesViewModel) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { creating = true }) {
+            // 悬浮 dock 高约 100dp，加号必须抬到它上面，否则被完全盖住。
+            FloatingActionButton(
+                onClick = { creating = true },
+                modifier = Modifier.padding(bottom = DockHeight - 12.dp),
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = "新增重复任务")
             }
         },
@@ -64,6 +70,7 @@ fun TemplatesScreen(vm: TemplatesViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .dockClearance()
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

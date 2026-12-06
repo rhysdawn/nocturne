@@ -59,6 +59,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhysdawn.nocturne.core.ui.EmptyHint
 import io.github.rhysdawn.nocturne.domain.model.Task
+import io.github.rhysdawn.nocturne.ui.DockHeight
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -179,7 +182,7 @@ fun TodayScreen(vm: TodayViewModel) {
                     },
                 )
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item { Spacer(Modifier.height(DockHeight)) }
         }
     }
 
@@ -367,12 +370,17 @@ private fun TaskListItem(
     val supporting: (@Composable () -> Unit)? = task.subject?.let { subject ->
         { Text(subject, style = MaterialTheme.typography.labelSmall) }
     }
+    // 打卡是最高频的交互，给一次确认型触感——比动画更直接地告诉手指「成功了」。
+    val haptic = LocalHapticFeedback.current
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         leadingContent = {
             ToggleButton(
                 checked = task.done,
-                onCheckedChange = { onToggle() },
+                onCheckedChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onToggle()
+                },
                 shapes = toggleShapes,
                 colors = toggleColors,
                 border = toggleBorder,
@@ -389,7 +397,12 @@ private fun TaskListItem(
         },
         supportingContent = supporting,
         trailingContent = {
-            IconButton(onClick = onDelete) {
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onDelete()
+                },
+            ) {
                 Icon(
                     Icons.Filled.Delete,
                     contentDescription = "删除",
