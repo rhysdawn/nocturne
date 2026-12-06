@@ -13,16 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -49,17 +49,20 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    var showSchoolDialog by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         vm.message.collect { text ->
+            busy = false
             message = text
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
         }
@@ -67,7 +70,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri -> uri?.let(vm::export) }
+    ) { uri ->
+        uri?.let {
+            busy = true
+            vm.export(it)
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -77,11 +85,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("设置") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
             )
         },
     ) { padding ->
@@ -103,6 +106,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 SettingRow(
                     label = "目标院校",
                     value = settings.targetSchool.ifBlank { "未设置" },
+                    onClick = { showSchoolDialog = true },
                 )
             }
 
@@ -195,13 +199,56 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
+    if (showSchoolDialog) {
+        var input by remember { mutableStateOf(settings.targetSchool) }
+        AlertDialog(
+            onDismissRequest = { showSchoolDialog = false },
+            title = { Text("目标院校") },
+            text = {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    singleLine = true,
+                    label = { Text("院校名称") },
+                    placeholder = { Text("留空表示不设置") },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.setTargetSchool(input.trim())
+                    showSchoolDialog = false
+                }) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSchoolDialog = false }) { Text("取消") }
+            },
+        )
+    }
+
+    if (busy) {
+        AlertDialog(
+            onDismissRequest = { },
+            confirmButton = { },
+            title = { Text("正在处理") },
+            text = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    LoadingIndicator()
+                }
+            },
+        )
+    }
+
     pendingImport?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
             title = { Text("导入将覆盖全部数据") },
-            text = { Text("当前的任务、打卡记录、模板和设置都会被备份文件替换，且无法撤销。") },
+            text = { Text("当前的任务、打卡记录、重复任务和设置都会被备份文件替换，且无法撤销。") },
             confirmButton = {
                 TextButton(onClick = {
+                    busy = true
                     vm.import(uri)
                     pendingImport = null
                 }) { Text("确认导入") }
