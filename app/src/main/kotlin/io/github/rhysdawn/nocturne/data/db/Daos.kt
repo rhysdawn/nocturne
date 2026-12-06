@@ -37,6 +37,12 @@ interface TaskDao {
 
     @Query("UPDATE daily_task SET status = 'ARCHIVED' WHERE id = :id")
     suspend fun archive(id: Long)
+
+    @Query("SELECT * FROM daily_task ORDER BY learningDay, sortOrder, id")
+    suspend fun all(): List<TaskEntity>
+
+    @Query("DELETE FROM daily_task")
+    suspend fun clear()
 }
 
 @Dao
@@ -52,6 +58,12 @@ interface CheckInDao {
 
     @Upsert
     suspend fun upsert(checkIn: CheckInEntity)
+
+    @Upsert
+    suspend fun upsertAll(checkIns: List<CheckInEntity>)
+
+    @Query("DELETE FROM daily_check_in")
+    suspend fun clear()
 }
 
 @Dao
@@ -70,4 +82,13 @@ interface TemplateDao {
 
     @Query("DELETE FROM task_template WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM task_template ORDER BY id")
+    suspend fun all(): List<TemplateEntity>
+
+    @Upsert
+    suspend fun upsertAll(templates: List<TemplateEntity>)
+
+    @Query("DELETE FROM task_template")
+    suspend fun clear()
 }

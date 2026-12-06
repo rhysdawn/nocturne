@@ -3,6 +3,7 @@ package io.github.rhysdawn.nocturne
 import android.app.Application
 import io.github.rhysdawn.nocturne.core.time.DayTicker
 import io.github.rhysdawn.nocturne.core.time.LearningDayProvider
+import io.github.rhysdawn.nocturne.data.backup.BackupRepository
 import io.github.rhysdawn.nocturne.data.db.NocturneDatabase
 import io.github.rhysdawn.nocturne.data.prefs.SettingsStore
 import io.github.rhysdawn.nocturne.data.repo.CheckInRepository
@@ -29,6 +30,12 @@ class AppContainer(application: Application) {
     val checkIns = CheckInRepository(database.checkInDao(), database.taskDao(), settings)
     val tasks = TaskRepository(database.taskDao(), checkIns, settings, clock)
     val templates = TemplateRepository(database.templateDao(), database.taskDao())
+    val backup = BackupRepository(
+        database = database,
+        settings = settings,
+        contentResolver = application.contentResolver,
+        appVersion = BuildConfig.VERSION_NAME,
+    )
 
     val viewModelFactory = AppViewModelFactory(this)
 
