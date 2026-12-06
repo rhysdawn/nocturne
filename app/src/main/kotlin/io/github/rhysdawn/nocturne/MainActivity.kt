@@ -46,12 +46,6 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                     )
-                    // 调试开关：MIUIX_PREVIEW=1 时进入 miuix 组件验证页。
-                    BuildConfig.MIUIX_PREVIEW -> {
-                        val vm: io.github.rhysdawn.nocturne.feature.today.TodayViewModel =
-                            androidx.lifecycle.viewmodel.compose.viewModel(factory = container.viewModelFactory)
-                        io.github.rhysdawn.nocturne.feature.miuix.MiuixTodayScreen(vm)
-                    }
                     else -> NocturneNavHost(container)
                 }
             }
