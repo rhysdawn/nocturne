@@ -16,10 +16,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
-
+      # Runner 镜像已预装 Android SDK；只用它自带的 sdkmanager 补装平台。
       - name: Install SDK platform
-        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+        run: yes | sdkmanager --install "platforms;android-37.2" "build-tools;37.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
 
