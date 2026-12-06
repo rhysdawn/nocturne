@@ -19,12 +19,13 @@
 ## 1. 全局设计令牌
 
 ### 字体
-不改 `Typography`。只在两处调用点使用强调字阶（M3 1.5.0 已内置 15 个 `*Emphasized` 变体）：
+不改 `Typography` 的其余样式，只把两个强调字阶换成衬线（思源宋体子集，见 `NocturneTypography.kt`）：
 
-- 倒计时天数 → `MaterialTheme.typography.displayLargeEmphasized`
-- 今日完成率 → `MaterialTheme.typography.displaySmallEmphasized`
+- 倒计时天数 → `displayLargeEmphasized` + `NocturneSerif`
+- 今日完成率 → `displaySmallEmphasized` + `NocturneSerif`
 
-其余全部沿用默认字阶。不做大标题。
+其余全部沿用默认字阶。不做大标题。宋体只给这两处，
+正文保持黑体，避免整屏变重。
 
 ### 动效
 `MaterialTheme(motionScheme = MotionScheme.expressive())`，全局唯一来源。所有动画只用：
@@ -37,14 +38,28 @@ MaterialTheme.motionScheme.fastEffectsSpec()      // 颜色/透明度
 禁止 `tween(300)` 这类手写时长。
 
 ### 颜色
-`dynamicDarkColorScheme` / `dynamicLightColorScheme` 取色后，整体降低饱和度：
+**不用动态取色。** 壁纸饱和度不可控，而「减压」要求界面整体安静，
+所以颜色全部手写在 `NocturneColors.kt`，并且预先就压过饱和度——
+不是取完色再降。
 
-- 做法：对 ColorScheme 的每个颜色角色做 HSL 转换，`saturation *= k`，明度不变
-- 需要你定 k（见待确认）
-- 背景保持大留白：页面底色用 `surface`，卡片用 `surfaceContainerLowest`，不叠加装饰色
+- 主色：暖棕 `#8F5233`（浅色）/ `#FFB68C`（深色）
+- 底色：米白 `#FCF8F4` / 暖黑 `#16120F`
+- 关键一条：`surfaceTint = Transparent`。M3 默认给抬起表面叠主色调，
+  暖色系里会泛脏黄；关掉后层级只靠 `surfaceContainer` 区分
+- 背景保持大留白：页面底色用 `surface`，卡片用 `surfaceContainer`
 
 ### 形状
-保持 M3 默认 Shapes（4/8/12/16/28dp）。expressive 的形状感只通过下面第 3、4、5 项体现。
+比 M3 默认更圆一档（`NocturneShapes.kt`）：
+
+| 令牌 | M3 默认 | 夜灯 |
+|---|---|---|
+| extraSmall | 4 | 8 |
+| small | 8 | 14 |
+| medium | 12 | 20 |
+| large | 16 | 26 |
+| extraLarge | 28 | 32 |
+
+圆角一大，界面就从「系统控件」变成「纸片」。
 
 ## 2. 逐屏组件映射
 
@@ -54,7 +69,7 @@ MaterialTheme.motionScheme.fastEffectsSpec()      // 颜色/透明度
 |---|---|---|
 | 页面容器 | `Scaffold`，**不设 TopAppBar** | 去掉顶部标题，页面直接从倒计时开始 |
 | 倒计时 | `Column` + `Text` | 天数用 `displayLargeEmphasized`；「天」用 `labelLarge` |
-| 完成率 | `Row` + `Text` | 数字用 `displaySmallEmphasized`（见待确认：显示百分比还是 4/5） |
+| 完成率 | `Row` + `Text` | 数字用 `displaySmallEmphasized`，显示 `4/5` |
 | 进度环 | 自绘 `Canvas`（保留达标线刻度） | 仅进度变化用 `defaultSpatialSpec()`；刻度静止 |
 | 今日任务 | `ListItem` × N，包在一个 `Column` 里 | `ListItemDefaults.segmentedShapes(index, count)` 做整组分段圆角 |
 | 任务勾选 | `ToggleButton` | `ToggleButtonShapes(shape = 小圆角方形, pressedShape = 压扁, checkedShape = CircleShape)` |
@@ -68,15 +83,22 @@ MaterialTheme.motionScheme.fastEffectsSpec()      // 颜色/透明度
 ```
 ListItem(
   leadingContent  = { ToggleButton(...) },        // 打卡控件
-  headlineContent = { Text(task.title) },
   supportingContent = { Text(subject) },
   trailingContent = { IconButton(Delete) },
   shapes = ListItemDefaults.segmentedShapes(index, count),
-  colors = ListItemDefaults.colors(containerColor = surfaceContainerLowest),
+  colors = ListItemDefaults.colors(containerColor = surfaceContainer),
 )
 ```
 
 分段圆角：首项上圆角、中间直角、末项下圆角，整组像一个胶囊容器。这是第 4 项的全部内容，不加额外动效。
+
+**整组必须放在同一个父容器里**，间距用 `ListItemDefaults.SegmentedGap`（2dp）。
+放在 `LazyColumn` 的多个 item 里，外层 `spacedBy` 会把每张卡切成独立圆角块，
+分段语义直接失效。
+
+**`ToggleButton` 必须显式给颜色。** 未选中时的默认容器色就是 `surfaceContainer`，
+和卡片同色，整个按钮在未完成状态下完全不可见。未选中用透明底 + `outline` 描边，
+选中用 `primaryContainer` 填充。
 
 ### 统计页
 纯 M3 默认。`TopAppBar` + 两个数字块 + 月历网格（现有实现不动）。无 expressive、无动效。
@@ -120,8 +142,8 @@ ListItem(
 - 倒计时不做逐秒跳动，静态渲染
 - 不给卡片加 hover/press 形变
 
-## 5. 待确认
+## 5. 已确认
 
-1. 「今日完成率」显示成 `67%` 还是 `4/5`
-2. 饱和度压低的强度（轻度 ≈ ×0.75 / 中度 ≈ ×0.55 / 重度 ≈ ×0.35）
-3. 打卡控件用单个 `ToggleButton`，还是 `ButtonGroup` 里的一组 `ToggleButton`
+1. 「今日完成率」显示 `4/5`，不用百分比
+2. 配色改为**手写固定暖色**，不用动态取色（见第 1 节）
+3. 打卡控件用单个 `ToggleButton`，不用 `ButtonGroup`

@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -111,17 +112,21 @@ private fun MonthGrid(month: LocalDate, checkIns: Map<LocalDate, CheckIn>) {
 
 @Composable
 private fun DayCell(day: LocalDate?, checkIn: CheckIn?) {
-    val base = MaterialTheme.colorScheme.surfaceVariant
+    val empty = MaterialTheme.colorScheme.surfaceContainerHigh
+    val achieved = MaterialTheme.colorScheme.primary
+    val partial = MaterialTheme.colorScheme.secondary
+    // 用实色插值而不是 alpha：半透明色叠在页面底色上，
+    // 深色模式下深浅差会被背景吃掉，热力图就看不出来了。
     val fill = when {
         day == null -> Color.Transparent
-        checkIn == null -> base.copy(alpha = 0.3f)
-        checkIn.totalCount == 0 -> base.copy(alpha = 0.15f)
+        checkIn == null -> empty
+        checkIn.totalCount == 0 -> lerp(empty, MaterialTheme.colorScheme.surface, 0.5f)
         else -> {
             val ratio = checkIn.completedCount.toFloat() / checkIn.totalCount
             if (checkIn.achieved) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f + 0.65f * ratio)
+                lerp(MaterialTheme.colorScheme.primaryContainer, achieved, ratio)
             } else {
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f + 0.4f * ratio)
+                lerp(empty, partial, 0.25f + 0.5f * ratio)
             }
         }
     }
@@ -135,7 +140,11 @@ private fun DayCell(day: LocalDate?, checkIn: CheckIn?) {
             Text(
                 day.dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (checkIn?.achieved == true) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (checkIn?.achieved == true) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
     }
