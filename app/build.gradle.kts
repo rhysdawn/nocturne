@@ -17,6 +17,8 @@ android {
         // 发版时由 workflow 传入 tag 推导的版本号；本地构建回落到默认值。
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+        // miuix 组件验证开关；正式版本保持 false。
+        buildConfigField("boolean", "MIUIX_PREVIEW", (project.findProperty("miuixPreview") ?: "false").toString())
     }
 
     signingConfigs {
@@ -50,6 +52,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
@@ -94,6 +97,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.miuix.ui)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit.jupiter)
