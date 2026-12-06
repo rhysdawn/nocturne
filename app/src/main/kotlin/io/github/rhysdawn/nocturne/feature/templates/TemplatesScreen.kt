@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -44,7 +43,7 @@ private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TemplatesScreen(vm: TemplatesViewModel, onBack: () -> Unit) {
+fun TemplatesScreen(vm: TemplatesViewModel) {
     val templates by vm.templates.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Template?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -52,17 +51,12 @@ fun TemplatesScreen(vm: TemplatesViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("任务模板") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
+                title = { Text("重复任务") },
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { creating = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "新增模板")
+                Icon(Icons.Filled.Add, contentDescription = "新增重复任务")
             }
         },
     ) { padding ->
@@ -75,14 +69,14 @@ fun TemplatesScreen(vm: TemplatesViewModel, onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "模板每天自动生成到当天任务，只生成一次。",
+                    "重复任务会自动加入当天列表，每天只生成一次。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
             }
             if (templates.isEmpty()) {
-                item { EmptyHint("还没有模板。点右下角加一个每日或每周固定任务。") }
+                item { EmptyHint("还没有重复任务。点右下角加一个每日或每周固定任务。") }
             }
             items(templates, key = { it.id }) { template ->
                 TemplateRow(
@@ -166,7 +160,7 @@ private fun TemplateEditorDialog(
             Button(onClick = { onSave(title, subject, repeatType, weekdays) }) { Text("保存") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text(if (template == null) "新增模板" else "编辑模板") },
+        title = { Text(if (template == null) "新增重复任务" else "编辑重复任务") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
