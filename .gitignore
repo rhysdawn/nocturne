@@ -27,3 +27,8 @@ Thumbs.db
 # 临时/调试文件
 *.log
 .tmp*
+
+# 签名密钥与密码，绝不能入库
+*.jks
+*.keystore
+pass.txt
