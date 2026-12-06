@@ -16,11 +16,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Runner 镜像已预装 Android SDK；只用它自带的 sdkmanager 补装平台。
-      - name: Install SDK platform
-        run: yes | sdkmanager --install "platforms;android-37.2" "build-tools;37.0.0"
-
       - uses: gradle/actions/setup-gradle@v4
+
+      # Runner 镜像已预装 Android SDK，但 sdkmanager 不在 PATH 上，用完整路径调用。
+      - name: Install SDK platform
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(ls -d /usr/local/lib/android/sdk/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"
+          fi
+          echo "using $SDKMANAGER"
+          yes | "$SDKMANAGER" --install "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
