@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目状态
 
-当前仓库只有产品/技术规划文档 [考研打卡App-开发规划.md](考研打卡App-开发规划.md)，尚无代码。规划文档是需求事实来源，但它**不是金科玉律**：实现中若发现更简单的做法，可以改文档，保持小而精。产品负责人已确认不可改动的只有：学习日 4 点边界、自定义完成率、顺延策略、"不做"清单、技术选型（Kotlin + Compose，不得换成 Flutter / uni-app / WebView）。
+产品与技术规划见 [doc/开发规划.md](doc/开发规划.md)。规划文档是需求事实来源，但它**不是金科玉律**：实现中若发现更简单的做法，可以改文档，保持小而精。产品负责人已确认不可改动的只有：学习日 4 点边界、自定义完成率、顺延策略、"不做"清单、技术选型（Kotlin + Compose，不得换成 Flutter / uni-app / WebView）。
 
 ## 产品一句话
 
@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 单 module，包分层 `core / data / domain / feature`，依赖单向：feature → domain → data
 - 不引入 Hilt，手动 `AppContainer`；Room 2.8 + DataStore 1.3；Glance 1.2；java.time + 注入 `Clock`
 - 版本统一写在 `gradle/libs.versions.toml`
-- 完整版本表与决策理由见 [考研打卡App-开发规划.md](考研打卡App-开发规划.md) 第 2 节
+- 完整版本表与决策理由见 [doc/开发规划.md](doc/开发规划.md) 第 2 节
 
 ## 常用命令
 

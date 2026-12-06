@@ -40,5 +40,5 @@ app/src/main/kotlin/io/github/rhysdawn/nocturne/
 
 ## 文档
 
-- [开发规划](考研打卡App-开发规划.md)
+- [开发规划](doc/开发规划.md)
 - [CLAUDE.md](CLAUDE.md)
