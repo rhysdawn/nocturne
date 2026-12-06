@@ -2,6 +2,7 @@ package io.github.rhysdawn.nocturne.feature.templates
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhysdawn.nocturne.core.ui.EmptyHint
 import io.github.rhysdawn.nocturne.domain.model.RepeatType
 import io.github.rhysdawn.nocturne.domain.model.Template
+
+private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,8 +156,9 @@ private fun TemplateEditorDialog(
 ) {
     var title by rememberSaveable { mutableStateOf(template?.title ?: "") }
     var subject by rememberSaveable { mutableStateOf(template?.subject) }
-    var repeatType by rememberSaveable { mutableStateOf(template?.repeatType ?: RepeatType.DAILY) }
-    var weekdays by rememberSaveable { mutableStateOf(template?.weekdays ?: emptySet()) }
+    // RepeatType 与 Set<Int> 没有默认 Saver，用 rememberSaveable 会静默丢失状态。
+    var repeatType by remember { mutableStateOf(template?.repeatType ?: RepeatType.DAILY) }
+    var weekdays by remember { mutableStateOf(template?.weekdays ?: emptySet<Int>()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -171,11 +175,14 @@ private fun TemplateEditorDialog(
                     label = { Text("任务标题") },
                     singleLine = true,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("政治", "英语", "数学", "专业课").forEach { s ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SUBJECTS.forEach { s ->
                         AssistChip(
                             onClick = { subject = if (subject == s) null else s },
-                            label = { Text(s) },
+                            label = { Text(s, maxLines = 1, softWrap = false) },
                         )
                     }
                 }
@@ -190,7 +197,10 @@ private fun TemplateEditorDialog(
                     )
                 }
                 if (repeatType == RepeatType.WEEKLY) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         (1..7).forEach { d ->
                             AssistChip(
                                 onClick = {

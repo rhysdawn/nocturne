@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,7 +68,7 @@ import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val SUBJECTS = listOf("政治", "英语", "数学", "专业课")
+private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +81,7 @@ fun TodayScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     var showOverdueDialog by remember { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
-    var newSubject by rememberSaveable { mutableStateOf<String?>(null) }
+    var newSubject by remember { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     LifecycleResumeEffect(Unit) {
@@ -383,14 +384,15 @@ private fun AddTaskRow(
                 }
             },
         )
-        Row(
+        FlowRow(
             modifier = Modifier.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SUBJECTS.forEach { s ->
                 AssistChip(
                     onClick = { onSubjectChange(if (subject == s) null else s) },
-                    label = { Text(s) },
+                    label = { Text(s, maxLines = 1, softWrap = false) },
                     colors = if (subject == s) {
                         AssistChipDefaults.assistChipColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
