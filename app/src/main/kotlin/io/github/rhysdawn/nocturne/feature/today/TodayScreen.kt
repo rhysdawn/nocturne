@@ -32,7 +32,11 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -202,6 +206,7 @@ private fun CountdownCard(daysUntilExam: Long) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProgressCard(state: TodayUiState) {
     val result = state.result
@@ -236,12 +241,19 @@ private fun ProgressCard(state: TodayUiState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (result.isPerfect) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "完美一天 ✦",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
+                    Spacer(Modifier.height(8.dp))
+                    val badgeShape = MaterialShapes.Sunny.toShape()
+                    Surface(
+                        shape = badgeShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            text = "完美一天 ✦",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
                 }
             }
         }
@@ -255,6 +267,12 @@ private fun ProgressRing(
     achieved: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    // MD3E：用 expressive 的 spatial spec 让进度变化带一点回弹。
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "progress",
+    )
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = if (achieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
     val tickColor = MaterialTheme.colorScheme.outline
@@ -274,7 +292,7 @@ private fun ProgressRing(
         drawArc(
             color = progressColor,
             startAngle = -90f,
-            sweepAngle = 360f * progress.coerceIn(0f, 1f),
+            sweepAngle = 360f * animatedProgress,
             useCenter = false,
             topLeft = Offset(inset, inset),
             size = arcSize,
