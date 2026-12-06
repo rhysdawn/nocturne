@@ -1,7 +1,8 @@
 package io.github.rhysdawn.nocturne.feature.today
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,37 +16,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.toShape
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,21 +58,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rhysdawn.nocturne.core.ui.EmptyHint
-import io.github.rhysdawn.nocturne.core.ui.SectionCard
-import io.github.rhysdawn.nocturne.core.ui.SectionTitle
 import io.github.rhysdawn.nocturne.domain.model.Task
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 private val SUBJECTS = listOf("政治", "英语", "数学", "专业")
 
@@ -80,41 +81,53 @@ fun TodayScreen(vm: TodayViewModel) {
     var showOverdueDialog by remember { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
     var newSubject by remember { mutableStateOf<String?>(null) }
+    var heroPlaying by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
 
     LifecycleResumeEffect(Unit) {
         vm.onResume()
         onPauseOrDispose { }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("夜灯") })
-        },
-    ) { padding ->
+    // hero moment 每天只播一次，总时长 1200ms。
+    LaunchedEffect(Unit) {
+        vm.heroMoment.collect {
+            heroPlaying = true
+            kotlinx.coroutines.delay(1200)
+            heroPlaying = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            item { Spacer(Modifier.height(8.dp)) }
             item {
-                CountdownCard(daysUntilExam = state.daysUntilExam)
+                CountdownBlock(
+                    daysUntilExam = state.daysUntilExam,
+                    targetSchool = state.settings.targetSchool,
+                )
             }
             item {
-                ProgressCard(state)
+                ProgressBlock(state, heroPlaying = heroPlaying)
             }
             if (state.showLateNightHint) {
                 item {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             text = "凌晨 ${state.settings.dayBoundaryHour} 点前，仍算作 " +
                                 state.day.format(DateTimeFormatter.ofPattern("M 月 d 日")),
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
@@ -125,21 +138,28 @@ fun TodayScreen(vm: TodayViewModel) {
                     OverdueBanner(state.overdue.size) { showOverdueDialog = true }
                 }
             }
-            item {
-                SectionTitle("今日任务")
-            }
             if (state.tasks.isEmpty()) {
                 item { EmptyHint("今天还没有任务。加一个，或者去「重复」页设置每天要做的事。") }
-            }
-            items(state.tasks, key = { it.id }) { task ->
-                TaskRow(
-                    task = task,
-                    onToggle = { vm.toggle(task) },
-                    onDelete = { vm.delete(task) },
-                )
+            } else {
+                item {
+                    Text(
+                        text = "今日任务",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                itemsIndexed(state.tasks, key = { _, t -> t.id }) { index, task ->
+                    TaskListItem(
+                        task = task,
+                        index = index,
+                        count = state.tasks.size,
+                        onToggle = { vm.toggle(task) },
+                        onDelete = { vm.delete(task) },
+                    )
+                }
             }
             item {
-                AddTaskRow(
+                AddTaskBlock(
                     title = newTitle,
                     onTitleChange = { newTitle = it },
                     subject = newSubject,
@@ -167,8 +187,8 @@ fun TodayScreen(vm: TodayViewModel) {
 }
 
 @Composable
-private fun CountdownCard(daysUntilExam: Long) {
-    SectionCard {
+private fun CountdownBlock(daysUntilExam: Long, targetSchool: String) {
+    Column {
         Text(
             text = if (daysUntilExam >= 0) "距初试还有" else "初试已过",
             style = MaterialTheme.typography.bodyMedium,
@@ -177,15 +197,21 @@ private fun CountdownCard(daysUntilExam: Long) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = kotlin.math.abs(daysUntilExam).toString(),
-                fontSize = 64.sp,
-                fontWeight = FontWeight.Light,
+                style = MaterialTheme.typography.displayLargeEmphasized,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = "天",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 12.dp),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
+        if (targetSchool.isNotBlank()) {
+            Text(
+                text = targetSchool,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -193,54 +219,32 @@ private fun CountdownCard(daysUntilExam: Long) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ProgressCard(state: TodayUiState) {
+private fun ProgressBlock(state: TodayUiState, heroPlaying: Boolean) {
     val result = state.result
-    SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ProgressRing(
-                progress = state.progress,
-                threshold = state.thresholdFraction,
-                achieved = result.achieved,
-                modifier = Modifier.size(88.dp),
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ProgressRing(
+            progress = state.progress,
+            threshold = state.thresholdFraction,
+            achieved = result.achieved,
+            heroPlaying = heroPlaying,
+            modifier = Modifier.size(96.dp),
+        )
+        Spacer(Modifier.width(20.dp))
+        Column {
+            // 完成率用强调字阶，显示 4/5。
+            Text(
+                text = if (result.isRestDay) "—" else "${result.completedCount}/${result.totalCount}",
+                style = MaterialTheme.typography.displaySmallEmphasized,
             )
-            Spacer(Modifier.width(20.dp))
-            Column {
-                Text(
-                    text = when {
-                        result.isRestDay -> "休息日"
-                        result.achieved -> "今日达标"
-                        else -> "还差一点"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (result.isRestDay) {
-                        "今天没有任务，安心休息。"
-                    } else {
-                        "完成 ${result.completedCount}/${result.totalCount} 项即达标" +
-                            "（需 ${result.requiredCount} 项）"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (result.isPerfect) {
-                    Spacer(Modifier.height(8.dp))
-                    val badgeShape = MaterialShapes.Sunny.toShape()
-                    Surface(
-                        shape = badgeShape,
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                    ) {
-                        Text(
-                            text = "完美一天 ✦",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
+            Text(
+                text = when {
+                    result.isRestDay -> "今天没有任务，安心休息。"
+                    result.achieved -> "已达标"
+                    else -> "还差 ${(result.requiredCount - result.completedCount).coerceAtLeast(0)} 项达标"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -250,19 +254,33 @@ private fun ProgressRing(
     progress: Float,
     threshold: Float,
     achieved: Boolean,
+    heroPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // MD3E：用 expressive 的 spatial spec 让进度变化带一点回弹。
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "progress",
     )
+    // hero：一道额外的弧从起点扫过再收束到当前进度。
+    val wave = remember { Animatable(0f) }
+    val waveSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(heroPlaying) {
+        if (heroPlaying) {
+            wave.snapTo(0f)
+            wave.animateTo(1f, animationSpec = waveSpec)
+        } else {
+            wave.snapTo(0f)
+        }
+    }
+
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val progressColor = if (achieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val progressColor = MaterialTheme.colorScheme.primary
     val tickColor = MaterialTheme.colorScheme.outline
+    val waveColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)
+
     Canvas(modifier = modifier) {
-        val stroke = size.minDimension * 0.1f
+        val stroke = size.minDimension * 0.09f
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)
         drawArc(
@@ -283,6 +301,18 @@ private fun ProgressRing(
             size = arcSize,
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
+        // 波浪收束：从 0 扫到当前进度后消失。
+        if (wave.value > 0f) {
+            drawArc(
+                color = waveColor,
+                startAngle = -90f,
+                sweepAngle = 360f * animatedProgress * wave.value,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke * 1.6f, cap = StrokeCap.Round),
+            )
+        }
         // 达标线刻度
         val angle = Math.toRadians((-90f + 360f * threshold).toDouble())
         val center = Offset(size.width / 2, size.height / 2)
@@ -299,11 +329,75 @@ private fun ProgressRing(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TaskListItem(
+    task: Task,
+    index: Int,
+    count: Int,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    // 方形 → 圆形：勾选后形状变成圆形，按压时略微压扁。
+    val toggleShapes = ToggleButtonShapes(
+        shape = RoundedCornerShape(8.dp),
+        pressedShape = RoundedCornerShape(10.dp),
+        checkedShape = CircleShape,
+    )
+    val supporting: (@Composable () -> Unit)? = task.subject?.let { subject ->
+        { Text(subject, style = MaterialTheme.typography.labelSmall) }
+    }
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        leadingContent = {
+            ToggleButton(
+                checked = task.done,
+                onCheckedChange = { onToggle() },
+                shapes = toggleShapes,
+                modifier = Modifier.size(44.dp),
+            ) {
+                if (task.done) {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = "取消完成",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        },
+        supportingContent = supporting,
+        trailingContent = {
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "删除",
+                    tint = MaterialTheme.colorScheme.outline,
+                )
+            }
+        },
+        // 比页面底色略亮，分段圆角才能看出分组；不用 Lowest（降饱和后近纯黑）。
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Text(
+            text = task.title,
+            style = MaterialTheme.typography.bodyLarge,
+            textDecoration = if (task.done) TextDecoration.LineThrough else null,
+            color = if (task.done) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+}
+
 @Composable
 private fun OverdueBanner(count: Int, onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = MaterialTheme.shapes.small,
         onClick = onClick,
     ) {
         Row(
@@ -317,56 +411,16 @@ private fun OverdueBanner(count: Int, onClick: () -> Unit) {
                 Text(
                     "$count 项未完成，点击处理",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text("处理", color = MaterialTheme.colorScheme.onErrorContainer)
+            Text("处理", color = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 @Composable
-private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onToggle) {
-            Icon(
-                imageVector = if (task.done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                contentDescription = if (task.done) "取消完成" else "标记完成",
-                tint = if (task.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.bodyLarge,
-                textDecoration = if (task.done) TextDecoration.LineThrough else null,
-                color = if (task.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            task.subject?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Filled.Delete,
-                contentDescription = "删除",
-                tint = MaterialTheme.colorScheme.outline,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AddTaskRow(
+private fun AddTaskBlock(
     title: String,
     onTitleChange: (String) -> Unit,
     subject: String?,
@@ -382,7 +436,7 @@ private fun AddTaskRow(
             singleLine = true,
             keyboardActions = KeyboardActions(onDone = { onAdd() }),
             trailingIcon = {
-                FilledTonalIconButton(onClick = onAdd) {
+                FilledIconButton(onClick = onAdd) {
                     Icon(Icons.Filled.Add, contentDescription = "添加")
                 }
             },
@@ -393,12 +447,11 @@ private fun AddTaskRow(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SUBJECTS.forEach { s ->
-                ToggleButton(
-                    checked = subject == s,
-                    onCheckedChange = { checked -> onSubjectChange(if (checked) s else null) },
-                ) {
-                    Text(s, maxLines = 1, softWrap = false)
-                }
+                FilterChip(
+                    selected = subject == s,
+                    onClick = { onSubjectChange(if (subject == s) null else s) },
+                    label = { Text(s, maxLines = 1, softWrap = false) },
+                )
             }
         }
     }

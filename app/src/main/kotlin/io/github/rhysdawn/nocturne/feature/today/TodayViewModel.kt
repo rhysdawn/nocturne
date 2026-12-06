@@ -9,6 +9,8 @@ import io.github.rhysdawn.nocturne.domain.model.Settings
 import io.github.rhysdawn.nocturne.domain.model.Task
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -66,6 +68,24 @@ class TodayViewModel(private val c: AppContainer) : ViewModel() {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial(currentDay.value))
+
+    /** hero moment：某学习日首次达成 100% 时触发一次，重进页面不重播。 */
+    private val heroShownDays = mutableSetOf<LocalDate>()
+    private val _heroMoment = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val heroMoment: SharedFlow<Unit> = _heroMoment
+
+    init {
+        viewModelScope.launch {
+            var previous: TodayUiState? = null
+            state.collect { current ->
+                val wasPerfect = previous?.result?.isPerfect == true
+                if (current.result.isPerfect && !wasPerfect && heroShownDays.add(current.day)) {
+                    _heroMoment.tryEmit(Unit)
+                }
+                previous = current
+            }
+        }
+    }
 
     private fun initial(day: LocalDate) = TodayUiState(
         day = day,

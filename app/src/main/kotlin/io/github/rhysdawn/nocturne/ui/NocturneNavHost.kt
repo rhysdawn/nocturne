@@ -6,11 +6,10 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,7 +39,6 @@ sealed interface Route : NavKey {
     @Serializable data object Settings : Route
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NocturneNavHost(container: AppContainer) {
     val backStack = rememberNavBackStack(Route.Today)
@@ -56,26 +54,26 @@ fun NocturneNavHost(container: AppContainer) {
 
     Scaffold(
         bottomBar = {
-            ShortNavigationBar {
-                ShortNavigationBarItem(
+            NavigationBar {
+                NavigationBarItem(
                     selected = current == Route.Today,
                     onClick = { select(Route.Today) },
                     icon = { Icon(Icons.Filled.Today, contentDescription = null) },
                     label = { Text("今日") },
                 )
-                ShortNavigationBarItem(
+                NavigationBarItem(
                     selected = current == Route.Stats,
                     onClick = { select(Route.Stats) },
                     icon = { Icon(Icons.Filled.BarChart, contentDescription = null) },
                     label = { Text("统计") },
                 )
-                ShortNavigationBarItem(
+                NavigationBarItem(
                     selected = current == Route.Repeating,
                     onClick = { select(Route.Repeating) },
                     icon = { Icon(Icons.Filled.Repeat, contentDescription = null) },
                     label = { Text("重复") },
                 )
-                ShortNavigationBarItem(
+                NavigationBarItem(
                     selected = current == Route.Settings,
                     onClick = { select(Route.Settings) },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
