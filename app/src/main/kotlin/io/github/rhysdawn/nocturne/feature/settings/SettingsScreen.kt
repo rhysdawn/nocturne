@@ -1,0 +1,202 @@
+package io.github.rhysdawn.nocturne.feature.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rhysdawn.nocturne.core.ui.SectionCard
+import io.github.rhysdawn.nocturne.core.ui.SectionTitle
+import io.github.rhysdawn.nocturne.domain.model.Settings
+import io.github.rhysdawn.nocturne.domain.model.ThemeMode
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("设置") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SectionCard {
+                SectionTitle("考试")
+                SettingRow(
+                    label = "初试日期",
+                    value = settings.examDate.format(DateTimeFormatter.ofPattern("yyyy 年 M 月 d 日")),
+                    onClick = { showDatePicker = true },
+                )
+                SettingRow(
+                    label = "目标院校",
+                    value = settings.targetSchool.ifBlank { "未设置" },
+                )
+            }
+
+            SectionCard {
+                SectionTitle("打卡")
+                Text(
+                    "达标线 ${settings.thresholdPercent}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = settings.thresholdPercent.toFloat(),
+                    onValueChange = { vm.setThreshold((it / 10).toInt() * 10) },
+                    valueRange = 50f..100f,
+                    steps = 4,
+                )
+                Text(
+                    "修改只影响之后的日子，历史记录不会变。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SectionCard {
+                SectionTitle("学习日")
+                Text(
+                    "学习日从凌晨 ${settings.dayBoundaryHour} 点开始。",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Slider(
+                    value = settings.dayBoundaryHour.toFloat(),
+                    onValueChange = { vm.setBoundaryHour(it.toInt()) },
+                    valueRange = 0f..6f,
+                    steps = 5,
+                )
+            }
+
+            SectionCard {
+                SectionTitle("主题")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        TextButton(onClick = { vm.setTheme(mode) }) {
+                            Text(
+                                text = when (mode) {
+                                    ThemeMode.SYSTEM -> "跟随系统"
+                                    ThemeMode.LIGHT -> "浅色"
+                                    ThemeMode.DARK -> "深色"
+                                },
+                                color = if (settings.theme == mode) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            SectionCard {
+                SectionTitle("关于")
+                Text("夜灯 Nocturne 0.1.0", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "数据只存在本机，不联网。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        ExamDatePicker(
+            initial = settings.examDate,
+            onDismiss = { showDatePicker = false },
+            onConfirm = {
+                vm.setExamDate(it)
+                showDatePicker = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+    if (onClick != null) {
+        Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExamDatePicker(initial: LocalDate, onDismiss: () -> Unit, onConfirm: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = state.selectedDateMillis
+                    if (millis != null) {
+                        onConfirm(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate())
+                    } else {
+                        onDismiss()
+                    }
+                },
+            ) { Text("确定") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    ) {
+        DatePicker(state = state)
+    }
+}

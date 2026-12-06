@@ -1,0 +1,148 @@
+package io.github.rhysdawn.nocturne.feature.stats
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rhysdawn.nocturne.core.ui.SectionCard
+import io.github.rhysdawn.nocturne.domain.model.CheckIn
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatsScreen(vm: StatsViewModel, onBack: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("统计") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SectionCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    StatBlock("累计打卡", "${state.totalDays} 天")
+                    StatBlock("连续打卡", "${state.streak} 天")
+                }
+            }
+            MonthGrid(state.month, state.checkIns)
+            Text(
+                "颜色越深表示当天完成率越高；空白格表示休息日。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatBlock(label: String, value: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun MonthGrid(month: LocalDate, checkIns: Map<LocalDate, CheckIn>) {
+    val days = month.lengthOfMonth()
+    val firstDayOffset = month.dayOfWeek.value - 1
+    val cells = List(firstDayOffset) { null } + (1..days).map { month.withDayOfMonth(it) }
+    SectionCard {
+        Text(
+            month.format(DateTimeFormatter.ofPattern("yyyy 年 M 月")),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+            listOf("一", "二", "三", "四", "五", "六", "日").forEach {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(7),
+            modifier = Modifier.height((cells.size / 7 + 1).dp * 40),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(cells) { day ->
+                DayCell(day, day?.let { checkIns[it] })
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(day: LocalDate?, checkIn: CheckIn?) {
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val fill = when {
+        day == null -> Color.Transparent
+        checkIn == null -> base.copy(alpha = 0.3f)
+        checkIn.totalCount == 0 -> base.copy(alpha = 0.15f)
+        else -> {
+            val ratio = checkIn.completedCount.toFloat() / checkIn.totalCount
+            if (checkIn.achieved) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f + 0.65f * ratio)
+            } else {
+                MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f + 0.4f * ratio)
+            }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .background(fill, RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (day != null) {
+            Text(
+                day.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (checkIn?.achieved == true) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
